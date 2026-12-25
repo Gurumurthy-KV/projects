@@ -1,0 +1,85 @@
+{% extends "includes/layout.html" %}
+{% block title %}{{ animal.name }} · Animal details{% endblock %}
+{% block content %}
+<header class="animal-detail-heading">
+    <div>
+        <a class="detail-back-link" href="{{ url_for('animals_page') }}">← Animal register</a>
+        <p class="eyebrow">Animal record · {{ animal.animal_id }}</p>
+        <h2>{{ animal.name }}</h2>
+        <p>{{ animal.animal_type }}{% if animal.breed %} · {{ animal.breed }}{% endif %}</p>
+    </div>
+    <div class="detail-heading-actions">
+        <span class="badge {{ 'badge-danger' if animal.health_status == 'Sick' else '' }}">{{ animal.health_status }}</span>
+        {% if current_user.role == 'owner' %}
+        <a class="btn btn-outline" href="{{ url_for('animals_page', edit=animal.id) }}">Edit animal</a>
+        {% endif %}
+    </div>
+</header>
+
+<section class="animal-detail-overview">
+    <article class="animal-detail-identity">
+        <span class="animal-detail-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M12 38V23l-6-6 4-10 8 8h12l8-8 4 10-6 6v15M17 38v-9h14v9M17 23h14M19 19h.1M29 19h.1"/></svg>
+        </span>
+        <div><span class="eyebrow">Registered animal</span><h3>{{ animal.animal_id }}</h3><p>Added {{ animal.registration_date }}</p></div>
+    </article>
+    <dl class="animal-facts">
+        <div><dt>Age</dt><dd>{{ animal.age if animal.age is not none else 'Not provided' }}{% if animal.age is not none %} years{% endif %}</dd></div>
+        <div><dt>Gender</dt><dd>{{ animal.gender or 'Not specified' }}</dd></div>
+        <div><dt>Weight</dt><dd>{{ animal.weight|string + ' kg' if animal.weight is not none else 'Not recorded' }}</dd></div>
+        <div><dt>Owner</dt><dd>{{ animal.owner_name }}</dd></div>
+        <div><dt>Assigned doctor</dt><dd>{{ doctor.name if doctor else 'Not assigned' }}</dd></div>
+        <div><dt>Health status</dt><dd>{{ animal.health_status }}</dd></div>
+        {% if animal.details %}<div class="animal-facts-notes"><dt>Additional details</dt><dd>{{ animal.details }}</dd></div>{% endif %}
+    </dl>
+</section>
+
+<div class="animal-history-grid">
+    <section class="panel animal-history-panel">
+        <div class="section-row">
+            <div><p class="eyebrow">Clinical history</p><h2>Health records</h2></div>
+            <span class="record-count">{{ health_records|length }}</span>
+        </div>
+        <div class="record-timeline">
+            {% for record in health_records %}
+            <article class="record-timeline-item">
+                <span class="timeline-marker timeline-marker-health" aria-hidden="true"></span>
+                <div class="record-timeline-content">
+                    <time>{{ record.record_date }}</time>
+                    <h3>{{ record.diagnosis }}</h3>
+                    <p>{{ record.symptoms }}</p>
+                    <div class="record-meta"><span>Treatment</span>{{ record.treatment }}</div>
+                    {% if record.medicines %}<div class="record-meta"><span>Medicines</span>{{ record.medicines }}</div>{% endif %}
+                    <small>Recorded by {{ record.doctor_name }}</small>
+                </div>
+            </article>
+            {% else %}
+            <p class="empty-state">No health records are available for this animal.</p>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="panel animal-history-panel">
+        <div class="section-row">
+            <div><p class="eyebrow">Preventive care</p><h2>Vaccinations</h2></div>
+            <span class="record-count">{{ vaccinations|length }}</span>
+        </div>
+        <div class="record-timeline">
+            {% for item in vaccinations %}
+            <article class="record-timeline-item">
+                <span class="timeline-marker timeline-marker-vaccine" aria-hidden="true"></span>
+                <div class="record-timeline-content">
+                    <time>{{ item.vaccination_date }}</time>
+                    <h3>{{ item.vaccine_name }}</h3>
+                    <p><span class="badge {{ 'badge-danger' if item.status == 'Due' else '' }}">{{ item.status }}</span></p>
+                    <div class="record-meta"><span>Next due</span>{{ item.next_date or 'Not scheduled' }}</div>
+                    {% if item.remarks %}<div class="record-meta"><span>Remarks</span>{{ item.remarks }}</div>{% endif %}
+                    <small>Recorded by {{ item.doctor_name }}</small>
+                </div>
+            </article>
+            {% else %}
+            <p class="empty-state">No vaccination records are available for this animal.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

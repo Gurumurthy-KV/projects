@@ -1,0 +1,52 @@
+{% extends "includes/layout.html" %}
+{% block title %}Reports - Livestock Tracker{% endblock %}
+{% block content %}
+<header class="page-heading report-heading">
+    <div><p class="eyebrow">Records and insights</p><h1>Livestock reports</h1><p>Health and vaccination summaries for {{ 'your animals' if current_user.role == 'owner' else 'all registered animals' }}.</p></div>
+    <div class="report-actions"><a class="btn btn-outline no-print" href="{{ url_for('download_report', q=search_term) }}">Download CSV</a><button type="button" class="btn no-print" data-print>Print report</button></div>
+</header>
+<section class="grid stats-grid">
+    <article class="stat-card"><p>Total animals</p><h2>{{ stats.animals }}</h2></article>
+    <article class="stat-card"><p>Healthy animals</p><h2>{{ stats.healthy }}</h2></article>
+    <article class="stat-card"><p>Sick animals</p><h2>{{ stats.sick }}</h2></article>
+    <article class="stat-card"><p>Health records</p><h2>{{ stats.health_records }}</h2></article>
+    <article class="stat-card"><p>Vaccinations</p><h2>{{ stats.vaccinations }}</h2></article>
+    <article class="stat-card"><p>Due within 30 days</p><h2>{{ stats.upcoming }}</h2></article>
+    <article class="stat-card"><p>Overdue vaccinations</p><h2>{{ stats.overdue }}</h2></article>
+</section>
+{% set healthy_percent = (stats.healthy * 100 / stats.animals)|round|int if stats.animals else 0 %}
+{% set sick_percent = (stats.sick * 100 / stats.animals)|round|int if stats.animals else 0 %}
+<section class="report-insight">
+    <div class="report-insight-heading"><p class="eyebrow">Health distribution</p><h2>Current animal wellbeing</h2><p>Based on recorded status across {{ stats.animals }} animals.</p></div>
+    <div class="report-distribution" role="img" aria-label="{{ stats.healthy }} healthy and {{ stats.sick }} sick animals">
+        <div class="report-distribution-row"><span><i class="legend-dot good"></i>Healthy</span><progress class="health-meter good" max="100" value="{{ healthy_percent }}">{{ healthy_percent }}%</progress><strong>{{ stats.healthy }}</strong></div>
+        <div class="report-distribution-row"><span><i class="legend-dot sick"></i>Sick</span><progress class="health-meter sick" max="100" value="{{ sick_percent }}">{{ sick_percent }}%</progress><strong>{{ stats.sick }}</strong></div>
+    </div>
+    <div class="report-insight-summary"><strong>{{ healthy_percent }}%</strong><span>of registered animals are currently marked healthy</span></div>
+</section>
+<section class="table-box">
+    <div class="section-row"><div><h2>Upcoming vaccinations</h2><p>Schedules due within the next 30 days</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Animal</th><th>Vaccine</th><th>Last given</th><th>Next due</th><th>Status</th></tr></thead>
+        <tbody>{% for item in upcoming %}<tr><td>{{ item.tag }} · {{ item.animal_name }}</td><td>{{ item.vaccine_name }}</td><td>{{ item.vaccination_date }}</td><td>{{ item.next_date }}</td><td><span class="badge {{ 'badge-danger' if item.next_date <= today else '' }}">{{ 'Due' if item.next_date <= today else 'Upcoming' }}</span></td></tr>{% else %}<tr><td colspan="5" class="empty-state">No vaccination follow-ups due in the next 30 days.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="table-box">
+    <div class="section-row"><div><h2>Overdue vaccinations</h2><p>Vaccinations past their next due date</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Animal</th><th>Vaccine</th><th>Last given</th><th>Was due</th><th>Status</th></tr></thead>
+        <tbody>{% for item in overdue %}<tr><td>{{ item.tag }} · {{ item.animal_name }}</td><td>{{ item.vaccine_name }}</td><td>{{ item.vaccination_date }}</td><td>{{ item.next_date }}</td><td><span class="badge badge-danger">Overdue</span></td></tr>{% else %}<tr><td colspan="5" class="empty-state">No vaccinations are overdue.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="table-box">
+    <div class="section-row"><div><h2>Health history</h2><p>Search by animal, symptoms, or diagnosis</p></div></div>
+    <form class="search-bar no-print" method="get" action="{{ url_for('reports_page') }}"><label class="sr-only" for="report-search">Search reports</label><input id="report-search" type="search" name="q" value="{{ search_term }}" placeholder="Search health history and vaccinations"><button class="btn" type="submit">Search</button></form>
+    <div class="table-scroll"><table><thead><tr><th>Date</th><th>Animal</th><th>Symptoms</th><th>Diagnosis</th><th>Treatment</th><th>Doctor</th></tr></thead>
+        <tbody>{% for record in health_records %}<tr><td>{{ record.record_date }}</td><td>{{ record.tag }} · {{ record.animal_name }}</td><td>{{ record.symptoms }}</td><td>{{ record.diagnosis }}</td><td>{{ record.treatment }}</td><td>{{ record.doctor_name }}</td></tr>{% else %}<tr><td colspan="6" class="empty-state">No health history matches your search.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="table-box">
+    <div class="section-row"><div><h2>Vaccination summary</h2><p>Use Download CSV to export these records.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Animal ID</th><th>Vaccine</th><th>Date</th><th>Next due</th><th>Status</th><th>Doctor</th></tr></thead>
+        <tbody>{% for item in vaccinations %}<tr><td>{{ item.tag }}</td><td>{{ item.vaccine_name }}</td><td>{{ item.vaccination_date }}</td><td>{{ item.next_date or '—' }}</td><td>{{ item.status }}</td><td>{{ item.doctor_name }}</td></tr>{% else %}<tr><td colspan="6" class="empty-state">No vaccination records match your search.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

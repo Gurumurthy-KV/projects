@@ -1,0 +1,75 @@
+{% extends "includes/layout.html" %}
+{% block title %}Animals - Livestock Tracker{% endblock %}
+{% block content %}
+<header class="page-heading directory-heading">
+    <div><p class="eyebrow">Animal register</p><h1>Animals</h1><p>Search and manage animal identity and health details.</p></div>
+    {% if current_user.role == 'owner' %}<a class="btn" href="#animal-form">＋ Register animal</a>{% endif %}
+</header>
+{% if current_user.role == 'owner' %}
+<section class="form-panel animal-form-panel" id="animal-form">
+    <h2>{{ 'Edit animal' if editing else 'Register an animal' }}</h2>
+    <form method="post" action="{{ url_for('update_animal', animal_pk=editing.id) if editing else url_for('create_animal') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+            <div><label for="animal-id">Animal ID</label><input id="animal-id" name="animal_id" maxlength="50" required value="{{ editing.animal_id if editing else '' }}"></div>
+            <div><label for="animal-name">Animal name</label><input id="animal-name" name="name" maxlength="100" required value="{{ editing.name if editing else '' }}"></div>
+            <div><label for="animal-type">Animal type</label><select id="animal-type" name="animal_type" required><option value="">Select type</option>{% for type in ['Cow', 'Buffalo', 'Goat', 'Sheep', 'Other'] %}<option {{ 'selected' if editing and editing.animal_type == type else '' }}>{{ type }}</option>{% endfor %}</select></div>
+            <div><label for="breed">Breed</label><input id="breed" name="breed" maxlength="100" value="{{ editing.breed if editing else '' }}"></div>
+            <div><label for="age">Age (years)</label><input id="age" type="number" name="age" min="0" step="0.1" value="{{ editing.age if editing and editing.age is not none else '' }}"></div>
+            <div><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Not specified</option><option {{ 'selected' if editing and editing.gender == 'Female' else '' }}>Female</option><option {{ 'selected' if editing and editing.gender == 'Male' else '' }}>Male</option></select></div>
+            <div><label for="weight">Weight (kg)</label><input id="weight" type="number" name="weight" min="0.1" step="0.1" value="{{ editing.weight if editing and editing.weight is not none else '' }}"></div>
+            <div><label for="health-status">Health status</label><select id="health-status" name="health_status"><option {{ 'selected' if not editing or editing.health_status == 'Healthy' else '' }}>Healthy</option><option {{ 'selected' if editing and editing.health_status == 'Sick' else '' }}>Sick</option></select></div>
+            <div class="full"><label for="details">Additional details</label><textarea id="details" name="details" rows="3">{{ editing.details if editing else '' }}</textarea></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn">{{ 'Save changes' if editing else 'Add animal' }}</button>{% if editing %}<a class="btn btn-outline" href="{{ url_for('animals_page') }}">Cancel</a>{% endif %}</div>
+    </form>
+</section>
+{% endif %}
+<section class="table-box">
+    <div class="section-row"><div><h2>Registered animals</h2><p>{{ animals|length }} result(s)</p></div></div>
+    <form class="search-bar filter-bar" method="get" action="{{ url_for('animals_page') }}">
+        <label class="sr-only" for="animal-search">Search animals</label><input id="animal-search" type="search" name="q" value="{{ search_term }}" placeholder="Search ID, name, breed, owner">
+        <label class="sr-only" for="status-filter">Health status</label><select id="status-filter" name="status"><option value="">All statuses</option><option {{ 'selected' if selected_status == 'Healthy' else '' }}>Healthy</option><option {{ 'selected' if selected_status == 'Sick' else '' }}>Sick</option></select>
+        <label class="sr-only" for="type-filter">Animal type</label><select id="type-filter" name="type"><option value="">All types</option>{% for type in ['Cow', 'Buffalo', 'Goat', 'Sheep', 'Other'] %}<option {{ 'selected' if selected_type == type else '' }}>{{ type }}</option>{% endfor %}</select>
+        <button class="btn" type="submit">Filter</button>
+    </form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Type / breed</th><th>Age / gender</th><th>Weight</th><th>Owner</th><th>Health</th><th>Registered</th>{% if current_user.role == 'owner' %}<th>Actions</th>{% else %}<th>Update health</th>{% endif %}</tr></thead>
+        <tbody>{% for animal in animals %}
+            <tr>
+                <td><strong><a class="animal-table-link" href="{{ url_for('animal_details_page', animal_pk=animal.id) }}">{{ animal.animal_id }}</a></strong><br>{{ animal.name }}{% if animal.details %}<details><summary>Details</summary>{{ animal.details }}</details>{% endif %}</td>
+                <td>{{ animal.animal_type }}{% if animal.breed %}<br>{{ animal.breed }}{% endif %}</td>
+                <td>{{ animal.age if animal.age is not none else '—' }}{% if animal.gender %} / {{ animal.gender }}{% endif %}</td>
+                <td>{{ animal.weight|string + ' kg' if animal.weight is not none else '—' }}</td>
+                <td>{{ animal.owner_name }}</td>
+                <td><span class="badge {{ 'badge-danger' if animal.health_status == 'Sick' else '' }}">{{ animal.health_status }}</span></td>
+                <td>{{ animal.registration_date }}</td>
+                {% if current_user.role == 'owner' %}
+                <td class="action-cell">
+                    <a class="btn btn-small" href="{{ url_for('animals_page', edit=animal.id) }}">Edit</a>
+                    <form method="post" action="{{ url_for('delete_animal', animal_pk=animal.id) }}" data-confirm="Delete this animal and its health and vaccination history?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-small btn-danger" type="submit">Delete</button></form>
+                    <div class="doctor-assignment">
+                        <form method="post" action="{{ url_for('owner_assign_doctor', animal_pk=animal.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="doctor_id" aria-label="Assign doctor for {{ animal.animal_id }}"><option value="">Unassigned</option>{% for doctor in doctors %}<option value="{{ doctor.id }}" {{ 'selected' if animal.assigned_doctor_id == doctor.id else '' }}>{{ doctor.name }}</option>{% endfor %}</select>
+                            <button class="btn btn-small" type="submit">Assign</button>
+                        </form>
+                        <form method="post" action="{{ url_for('owner_request_doctor', animal_pk=animal.id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="doctor_id" aria-label="Request doctor for {{ animal.animal_id }}" required><option value="">Choose doctor to request</option>{% for doctor in doctors %}<option value="{{ doctor.id }}">{{ doctor.name }}</option>{% endfor %}</select>
+                            <button class="btn btn-small btn-outline" type="submit" {{ 'disabled' if not doctors }}>Request</button>
+                        </form>
+                        {% set request_item = doctor_requests.get(animal.id) %}
+                        <small>Assigned: {{ animal.doctor_name or 'No doctor' }}{% if request_item %} · Request {{ request_item.status }} to {{ request_item.doctor_name }}{% endif %}</small>
+                    </div>
+                </td>
+                {% elif current_user.role == 'doctor' %}
+                <td><form method="post" action="{{ url_for('update_animal_status', animal_pk=animal.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="health_status" aria-label="Health status"><option {{ 'selected' if animal.health_status == 'Healthy' else '' }}>Healthy</option><option {{ 'selected' if animal.health_status == 'Sick' else '' }}>Sick</option></select><button class="btn btn-small" type="submit">Save</button></form></td>
+                {% else %}
+                <td>Read only</td>
+                {% endif %}
+            </tr>
+        {% else %}<tr><td colspan="8" class="empty-state">No animals found.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

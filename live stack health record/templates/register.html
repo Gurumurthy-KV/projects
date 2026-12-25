@@ -1,0 +1,37 @@
+{% extends "includes/layout.html" %}
+{% block title %}Register - Livestock Tracker{% endblock %}
+{% block content %}
+<main class="auth-page auth-page-register">
+    <section class="auth-visual">
+        <a class="auth-brand" href="{{ url_for('home') }}">
+            <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 24c0-7 5-12 12-12 3 0 6 1 8 3l5-3-1 7c1 2 2 4 2 6 0 5-5 9-12 9h-5c-5 0-9-4-9-10Z"/></svg></span>
+            <span>Livestock <small>Health Tracker</small></span>
+        </a>
+        <div class="auth-visual-copy">
+            <p class="eyebrow">Join the care network</p>
+            <h1>One home for every animal record.</h1>
+            <p>Register as an owner and keep essential care information organized.</p>
+        </div>
+        <div class="auth-visual-footer">Simple records. Better follow-up. Stronger care.</div>
+    </section>
+    <section class="auth-card-wrap">
+        <div class="form-box auth-card auth-card-register">
+            <p class="eyebrow">New account</p>
+            <h1>Create your account</h1>
+            <p class="form-subtitle">Start organizing livestock care.</p>
+            <form method="post" action="{{ url_for('register') }}" data-password-confirm data-loading data-loading-text="Creating account...">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="auth-form-grid">
+                    <div><label for="name">Full name</label><input id="name" name="name" autocomplete="name" maxlength="100" required value="{{ request.form.get('name', '') }}"></div>
+                    <div><label for="email">Email address</label><input id="email" type="email" name="email" autocomplete="email" maxlength="254" required value="{{ request.form.get('email', '') }}"></div>
+                    <div><label for="phone">Phone number</label><input id="phone" type="tel" name="phone" autocomplete="tel" minlength="7" maxlength="30" required value="{{ request.form.get('phone', '') }}"></div>
+                    <div><label for="password">Password</label><div class="password-field"><input id="password" type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="8 to 128 characters, including a letter and a number" required data-strength-password><button type="button" class="password-toggle" data-password-toggle="password" aria-label="Show password">Show</button></div><div class="password-strength" aria-live="polite"><div class="password-strength-label"><span>Password strength</span><strong data-strength-label>Not entered</strong></div><div class="password-strength-track"><span data-strength-meter></span></div></div></div>
+                    <div><label for="confirm-password">Confirm password</label><div class="password-field"><input id="confirm-password" type="password" name="confirm_password" autocomplete="new-password" maxlength="128" required><button type="button" class="password-toggle" data-password-toggle="confirm-password" aria-label="Show confirmation password">Show</button></div></div>
+                </div>
+                <button class="btn form-submit" type="submit">Create account</button>
+            </form>
+            <p class="form-footer">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+        </div>
+    </section>
+</main>
+{% endblock %}

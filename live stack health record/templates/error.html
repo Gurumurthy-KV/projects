@@ -1,0 +1,10 @@
+{% extends "includes/layout.html" %}
+{% block title %}{{ code }} - Livestock Tracker{% endblock %}
+{% block content %}
+<main class="error-page">
+    <p class="eyebrow">Request could not be completed</p>
+    <h1>{{ code }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn" href="{{ url_for('home') }}">Return home</a>
+</main>
+{% endblock %}

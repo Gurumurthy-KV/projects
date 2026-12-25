@@ -1,0 +1,20 @@
+[
+    {
+        "id": "USER_6b06f298d58c0",
+        "name": "guru",
+        "email": "gurugowda@gmail.com",
+        "phone": "15455454545",
+        "password": "$2y$12$HWKsiGTjZfh1Gj7oi7MGyuS6hkDAkj1/ECKZxVDgX3QH4bpbUBW9m",
+        "role": "owner",
+        "created_at": "2026-11-25 14:37:13"
+    },
+    {
+        "id": "USER_6b070d3406089",
+        "name": "guru",
+        "email": "gurugowda1@gmail.com",
+        "phone": "636363636363",
+        "password": "$2y$12$zuPYK0bJLvXYbZcCl9nDd.DdVoaHOfyYhoxhutCBvSDidjj.9x4tS",
+        "role": "owner",
+        "created_at": "2026-11-25 16:30:44"
+    }
+]

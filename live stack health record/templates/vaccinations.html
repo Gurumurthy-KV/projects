@@ -1,0 +1,58 @@
+{% extends "includes/layout.html" %}
+{% block title %}Vaccinations - Livestock Tracker{% endblock %}
+{% block content %}
+<header class="page-heading directory-heading"><div><p class="eyebrow">Vaccination schedule</p><h1>Vaccinations</h1><p>Record vaccine administration and follow-up dates.</p></div>{% if current_user.role == 'doctor' %}<a class="btn" href="#add-vaccination">＋ Add vaccination</a>{% endif %}</header>
+<section class="vaccination-overview" aria-label="Vaccination schedule overview">
+    <article class="vaccination-overview-card vaccination-overview-upcoming">
+        <div class="vaccination-overview-top"><span class="vaccination-overview-icon" aria-hidden="true">↗</span><span class="eyebrow">Next 30 days</span></div>
+        <strong>{{ reminders.upcoming|length }}</strong><h2>Upcoming doses</h2>
+        {% for item in reminders.upcoming[:3] %}<div class="vaccination-mini-row"><span><strong>{{ item.vaccine_name }}</strong><small>{{ item.tag }} · {{ item.animal_name }}</small></span><time>{{ item.next_date }}</time></div>{% else %}<p>No doses due in the coming 30 days.</p>{% endfor %}
+    </article>
+    <article class="vaccination-overview-card vaccination-overview-overdue">
+        <div class="vaccination-overview-top"><span class="vaccination-overview-icon" aria-hidden="true">!</span><span class="eyebrow">Follow up</span></div>
+        <strong>{{ reminders.overdue|length }}</strong><h2>Overdue doses</h2>
+        {% for item in reminders.overdue[:3] %}<div class="vaccination-mini-row"><span><strong>{{ item.vaccine_name }}</strong><small>{{ item.tag }} · {{ item.animal_name }}</small></span><time>{{ item.next_date }}</time></div>{% else %}<p>No overdue vaccination dates.</p>{% endfor %}
+    </article>
+</section>
+{% if current_user.role == 'doctor' %}
+<section class="form-panel vaccination-form-panel" id="add-vaccination">
+    <h2>Add vaccination</h2>
+    <form method="post" action="{{ url_for('create_vaccination') }}" data-vaccination-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+            <div><label for="vaccine-animal">Animal</label><select id="vaccine-animal" name="animal_id" required><option value="">Select animal</option>{% for animal in animals %}<option value="{{ animal.id }}">{{ animal.animal_id }} · {{ animal.name }}</option>{% endfor %}</select></div>
+            <div><label for="vaccine-name">Vaccine name</label><input id="vaccine-name" name="vaccine_name" maxlength="150" required></div>
+            <div><label for="vaccination-date">Vaccination date</label><input id="vaccination-date" type="date" name="vaccination_date" max="{{ today }}" value="{{ today }}" required></div>
+            <div><label for="next-date">Next due date</label><input id="next-date" type="date" name="next_date"></div>
+            <div><label for="vaccine-status">Status</label><select id="vaccine-status" name="status"><option>Given</option><option>Upcoming</option><option>Due</option></select></div>
+            <div class="full"><label for="remarks">Remarks</label><textarea id="remarks" name="remarks" rows="2"></textarea></div>
+        </div>
+        <button class="btn form-submit" type="submit">Save vaccination</button>
+    </form>
+</section>
+{% endif %}
+<section class="table-box">
+    <div class="section-row"><div><h2>Vaccination history</h2><p>Dates and current schedule</p></div></div>
+    <form class="search-bar" method="get" action="{{ url_for('vaccinations_page') }}"><label class="sr-only" for="vaccination-search">Search vaccinations</label><input id="vaccination-search" type="search" name="q" value="{{ search_term }}" placeholder="Search animal or vaccine"><button class="btn" type="submit">Search</button></form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Vaccine</th><th>Vaccination date</th><th>Next due</th><th>Status</th><th>Doctor / remarks</th>{% if current_user.role == 'doctor' %}<th>Actions</th>{% endif %}</tr></thead>
+        <tbody>{% for item in vaccinations %}
+            <tr>
+                <td><strong>{{ item.tag }}</strong> · {{ item.animal_name }}</td><td>{{ item.vaccine_name }}</td><td>{{ item.vaccination_date }}</td><td>{{ item.next_date or '—' }}</td><td><span class="badge {{ 'badge-danger' if item.status == 'Due' else '' }}">{{ item.status }}</span></td><td>{{ item.doctor_name }}{% if item.remarks %}<br><small>{{ item.remarks }}</small>{% endif %}</td>
+                {% if current_user.role == 'doctor' %}<td class="action-cell"><details class="edit-details"><summary>Edit</summary>
+                    <form method="post" action="{{ url_for('update_vaccination', vaccination_pk=item.id) }}" class="stacked-form" data-vaccination-form>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label>Animal<select name="animal_id" required>{% for animal in animals %}<option value="{{ animal.id }}" {{ 'selected' if animal.id == item.animal_id else '' }}>{{ animal.animal_id }} · {{ animal.name }}</option>{% endfor %}</select></label>
+                        <label>Vaccine<input name="vaccine_name" value="{{ item.vaccine_name }}" required></label>
+                        <label>Vaccination date<input type="date" name="vaccination_date" value="{{ item.vaccination_date }}" required></label>
+                        <label>Next due date<input type="date" name="next_date" value="{{ item.next_date or '' }}"></label>
+                        <label>Status<select name="status">{% for status in ['Given', 'Upcoming', 'Due'] %}<option {{ 'selected' if item.status == status else '' }}>{{ status }}</option>{% endfor %}</select></label>
+                        <label>Remarks<textarea name="remarks">{{ item.remarks }}</textarea></label>
+                        <button class="btn btn-small" type="submit">Save changes</button>
+                    </form>
+                </details><form method="post" action="{{ url_for('delete_vaccination', vaccination_pk=item.id) }}" data-confirm="Delete this vaccination record?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-small btn-danger" type="submit">Delete</button></form></td>{% endif %}
+            </tr>
+        {% else %}<tr><td colspan="7" class="empty-state">No vaccinations found.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

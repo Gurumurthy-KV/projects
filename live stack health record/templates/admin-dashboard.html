@@ -1,0 +1,155 @@
+{% extends "includes/layout.html" %}
+{% block title %}Administrator Dashboard - Livestock Health Tracker{% endblock %}
+{% block content %}
+<header class="page-heading dashboard-heading">
+    <div><p class="eyebrow">System overview</p><h2>Good to see you, {{ current_user.name }}</h2><p>Here is the latest activity across your livestock network.</p></div>
+    <a class="btn" href="#accounts">＋ Create a Doctor account</a>
+</header>
+
+<section class="grid stats-grid dashboard-stats" aria-label="System statistics">
+    <article class="stat-card stat-green"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20v-7l-3-3 2-5 4 4h4l4-4 2 5-3 3v7M9 20v-4h6v4M9 13h6"/></svg></span><p>Total registered animals</p><h3>{{ stats.animals }}</h3><span class="stat-note">Across all owners</span></article>
+    <article class="stat-card stat-blue"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span><p>Total owners</p><h3>{{ counts.owners }}</h3><span class="stat-note">Registered accounts</span></article>
+    <article class="stat-card stat-violet"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><p>Total doctors</p><h3>{{ counts.doctors }}</h3><span class="stat-note">Veterinary accounts</span></article>
+    <article class="stat-card stat-amber"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><p>Total health records</p><h3>{{ stats.health_records }}</h3><span class="stat-note">Documented visits</span></article>
+    <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><p>Upcoming vaccinations</p><h3>{{ stats.upcoming }}</h3><span class="stat-note">Due within 30 days</span></article>
+    <article class="stat-card stat-red"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17v.01"/><circle cx="12" cy="12" r="9"/></svg></span><p>Overdue vaccinations</p><h3>{{ stats.overdue }}</h3><span class="stat-note">Needs follow-up</span></article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel health-panel">
+        <div class="section-row"><div><p class="eyebrow">Health snapshot</p><h2>Animal health status</h2></div><a href="{{ url_for('animals_page') }}">View animals →</a></div>
+        {% set healthy_percent = (stats.healthy * 100 / stats.animals)|round|int if stats.animals else 0 %}
+        {% set sick_percent = (stats.sick * 100 / stats.animals)|round|int if stats.animals else 0 %}
+        <div class="health-chart" role="img" aria-label="{{ stats.healthy }} healthy and {{ stats.sick }} sick animals">
+            <div class="health-chart-row"><span>Healthy</span><progress class="health-meter good" max="100" value="{{ healthy_percent }}">{{ healthy_percent }}%</progress><strong>{{ stats.healthy }}</strong></div>
+            <div class="health-chart-row"><span>Sick</span><progress class="health-meter sick" max="100" value="{{ sick_percent }}">{{ sick_percent }}%</progress><strong>{{ stats.sick }}</strong></div>
+        </div>
+        <div class="health-legend"><span><i class="legend-dot good"></i>Healthy <strong>{{ stats.healthy }}</strong></span><span><i class="legend-dot sick"></i>Sick <strong>{{ stats.sick }}</strong></span></div>
+        <p class="panel-footnote">{{ healthy_percent }}% of registered animals are currently marked healthy.</p>
+    </article>
+    <article class="panel quick-panel">
+        <div class="section-row"><div><p class="eyebrow">Shortcuts</p><h2>Quick actions</h2></div></div>
+        <a class="action-link" href="{{ url_for('admin_dashboard') }}#accounts"><span aria-hidden="true">＋</span><span><strong>Manage Doctor accounts</strong><small>Create and update Doctor access</small></span><b>→</b></a>
+        <a class="action-link" href="{{ url_for('animals_page') }}"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20v-7l-3-3 2-5 4 4h4l4-4 2 5-3 3v7"/></svg></span><span><strong>Review animal register</strong><small>Check owners and assignments</small></span><b>→</b></a>
+        <a class="action-link" href="{{ url_for('reports_page') }}"><span aria-hidden="true">▤</span><span><strong>Open system reports</strong><small>Health and vaccination summaries</small></span><b>→</b></a>
+    </article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel">
+        <div class="section-row"><div><p class="eyebrow">Latest additions</p><h2>Recent animal registrations</h2></div><a href="{{ url_for('animals_page') }}">All animals →</a></div>
+        <div class="activity-list">
+            {% for animal in recent_animals %}
+            <div class="activity-item"><span class="activity-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20v-7l-3-3 2-5 4 4h4l4-4 2 5-3 3v7"/></svg></span><div><strong>{{ animal.name }} <small>· {{ animal.animal_id }}</small></strong><p>{{ animal.animal_type }} · Owned by {{ animal.owner_name }}</p></div><time>{{ animal.registration_date }}</time></div>
+            {% else %}<p class="empty-state">No animals have been registered yet.</p>{% endfor %}
+        </div>
+    </article>
+    <article class="panel">
+        <div class="section-row"><div><p class="eyebrow">Care activity</p><h2>Recent health records</h2></div><a href="{{ url_for('health_records_page') }}">All records →</a></div>
+        <div class="activity-list">
+            {% for record in recent_records %}
+            <div class="activity-item"><span class="activity-icon activity-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10V5l7-2 7 2v6c0 5.6-7 10-7 10zM9 11h6M12 8v6"/></svg></span><div><strong>{{ record.animal_name }} <small>· {{ record.tag }}</small></strong><p>{{ record.diagnosis }} · Dr. {{ record.doctor_name }}</p></div><time>{{ record.record_date }}</time></div>
+            {% else %}<p class="empty-state">No health records have been added yet.</p>{% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">Next 30 days</p><h2>Upcoming vaccination schedule</h2></div><a href="{{ url_for('vaccinations_page') }}">Vaccination register →</a></div>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Vaccine</th><th>Next due</th><th>Owner</th></tr></thead>
+        <tbody>{% for item in reminders.upcoming %}<tr><td><strong>{{ item.tag }}</strong> · {{ item.animal_name }}</td><td>{{ item.vaccine_name }}</td><td>{{ item.next_date }}</td><td>{{ item.owner_name if item.owner_name is defined else 'View animal register' }}</td></tr>{% else %}<tr><td colspan="4" class="empty-state">No vaccinations are due in the next 30 days.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+
+<section class="form-panel admin-create-user" id="accounts">
+    <div class="section-row"><div><p class="eyebrow">Doctor access management</p><h2>Create Doctor account</h2><p>Only the Administrator can create and manage Doctor accounts.</p></div></div>
+    <form method="post" action="{{ url_for('admin_create_user') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+            <div><label for="new-name">Full name</label><input id="new-name" name="name" maxlength="100" required></div>
+            <div><label for="new-email">Email</label><input id="new-email" type="email" name="email" maxlength="254" required></div>
+            <div><label for="new-phone">Phone</label><input id="new-phone" type="tel" name="phone" minlength="7" maxlength="30" required></div>
+            <div><label for="new-password">Temporary password</label><input id="new-password" type="password" name="password" minlength="8" maxlength="128" required></div>
+        </div>
+        <button class="btn form-submit" type="submit">Create account</button>
+    </form>
+</section>
+
+<section class="panel" id="user-accounts">
+    <div class="section-row"><div><p class="eyebrow">People & access</p><h2>Doctor accounts</h2><p>Edit Doctor information, reset passwords, and change account activation.</p></div></div>
+    <form class="search-bar filter-bar" method="get" action="{{ url_for('admin_dashboard') }}">
+        <label class="sr-only" for="user-search">Search users</label><input id="user-search" type="search" name="q" value="{{ user_search }}" placeholder="Search name, email, or phone">
+        <label class="sr-only" for="user-status-filter">Account status</label><select id="user-status-filter" name="status"><option value="">All statuses</option><option value="active" {{ 'selected' if selected_status == 'active' else '' }}>Active</option><option value="inactive" {{ 'selected' if selected_status == 'inactive' else '' }}>Inactive</option></select>
+        <button class="btn" type="submit">Filter</button>
+    </form>
+    <div class="table-scroll"><table class="admin-table">
+        <thead><tr><th>Doctor</th><th>Status</th><th>Manage Doctor account</th></tr></thead>
+        <tbody>
+        {% for user in users %}
+        <tr>
+            <td><strong>{{ user.name }}</strong><br>{{ user.email }}<br><small>{{ user.phone }}</small></td>
+            <td><span class="badge {{ 'badge-danger' if not user.active else '' }}">{{ 'Active' if user.active else 'Inactive' }}</span><br><small>Created {{ user.created_at }}</small></td>
+            <td><form method="post" action="{{ url_for('admin_update_user', user_pk=user.id) }}" class="admin-user-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Name<input name="name" value="{{ user.name }}" maxlength="100" required></label>
+                <label>Email<input type="email" name="email" value="{{ user.email }}" maxlength="254" required></label>
+                <label>Phone<input name="phone" value="{{ user.phone }}" minlength="7" maxlength="30" required></label>
+                <label>New password <small>(leave blank to keep current)</small><input type="password" name="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+                <label class="checkbox-label"><input type="checkbox" name="active" value="1" {{ 'checked' if user.active else '' }}> Account active</label>
+                <button class="btn btn-small" type="submit">Save account</button>
+            </form></td>
+        </tr>
+        {% else %}<tr><td colspan="3" class="empty-state">No Doctor accounts are registered.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</section>
+
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">Care network</p><h2>Animal doctor assignments</h2><p>Only the assigned doctor can view an animal's records.</p></div></div>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Owner</th><th>Assigned doctor</th><th>Set assignment</th></tr></thead>
+        <tbody>{% for animal in animals %}
+        <tr><td><strong>{{ animal.animal_id }}</strong><br>{{ animal.name }}</td><td>{{ animal.owner_name }}</td><td>{{ animal.doctor_name or 'Not assigned' }}</td>
+            <td><form method="post" action="{{ url_for('admin_assign_doctor', animal_pk=animal.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="doctor_id" aria-label="Assign doctor for {{ animal.animal_id }}"><option value="">Unassigned</option>{% for doctor in doctors %}<option value="{{ doctor.id }}" {{ 'selected' if animal.assigned_doctor_id == doctor.id else '' }}>{{ doctor.name }}</option>{% endfor %}</select>
+                <button class="btn btn-small" type="submit">Save</button>
+            </form></td>
+        </tr>
+        {% else %}<tr><td colspan="4" class="empty-state">No animals have been registered.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="panel" id="administrator-messages">
+    <div class="section-row">
+        <div>
+            <p class="eyebrow">User support · {{ unread_messages }} unread</p>
+            <h2>Contact Administrator Messages</h2>
+            <p>Messages submitted securely from user profiles.</p>
+        </div>
+    </div>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Submitted</th><th>From</th><th>Subject</th><th>Message</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>{% for item in administrator_messages %}
+            <tr class="{{ 'message-unread' if item.status == 'unread' else '' }}">
+                <td>{{ item.created_at }}</td>
+                <td><strong>{{ item.name }}</strong><br>{{ item.email }}<br><small>{{ item.account_type|title }}</small></td>
+                <td>{{ item.subject }}</td>
+                <td class="message-body">{{ item.message }}</td>
+                <td><span class="badge {{ 'badge-danger' if item.status == 'unread' else '' }}">{{ item.status|title }}</span></td>
+                <td><form method="post" action="{{ url_for('update_administrator_message_status', message_pk=item.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="{{ 'read' if item.status == 'unread' else 'unread' }}">
+                    <button class="btn btn-small {{ 'btn-outline' if item.status == 'unread' else '' }}" type="submit">Mark {{ 'read' if item.status == 'unread' else 'unread' }}</button>
+                </form></td>
+            </tr>
+        {% else %}<tr><td colspan="6" class="empty-state">No administrator messages have been submitted.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">Owner support</p><h2>Doctor assignment requests</h2><p>Review and audit owner requests.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Animal</th><th>Owner</th><th>Doctor</th><th>Request date</th><th>Status</th></tr></thead>
+        <tbody>{% for item in doctor_requests %}<tr><td>{{ item.tag }} · {{ item.animal_name }}</td><td>{{ item.owner_name }}</td><td>{{ item.doctor_name }}</td><td>{{ item.created_at }}</td><td>{{ item.status|title }}</td></tr>{% else %}<tr><td colspan="5" class="empty-state">No doctor requests have been made.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

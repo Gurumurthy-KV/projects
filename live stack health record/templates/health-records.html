@@ -1,0 +1,51 @@
+{% extends "includes/layout.html" %}
+{% block title %}Health Records - Livestock Tracker{% endblock %}
+{% block content %}
+<header class="page-heading directory-heading"><div><p class="eyebrow">Medical history</p><h1>Health records</h1><p>Review consultations and document care for each animal.</p></div>{% if current_user.role == 'doctor' %}<a class="btn" href="#add-health-record">＋ Add record</a>{% endif %}</header>
+{% if current_user.role == 'doctor' %}
+<section class="form-panel medical-form-panel" id="add-health-record">
+    <h2>Add health record</h2>
+    <form method="post" action="{{ url_for('create_health_record') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid">
+            <div><label for="health-animal">Animal</label><select id="health-animal" name="animal_id" required><option value="">Select animal</option>{% for animal in animals %}<option value="{{ animal.id }}">{{ animal.animal_id }} · {{ animal.name }}</option>{% endfor %}</select></div>
+            <div><label for="record-date">Record date</label><input id="record-date" type="date" name="record_date" max="{{ today }}" value="{{ today }}" required></div>
+            <div><label for="symptoms">Symptoms</label><textarea id="symptoms" name="symptoms" rows="3" maxlength="2000" required></textarea></div>
+            <div><label for="diagnosis">Diagnosis</label><textarea id="diagnosis" name="diagnosis" rows="3" maxlength="2000" required></textarea></div>
+            <div><label for="treatment">Treatment</label><textarea id="treatment" name="treatment" rows="3" maxlength="2000" required></textarea></div>
+            <div><label for="medicines">Medicines</label><textarea id="medicines" name="medicines" rows="3" maxlength="2000"></textarea></div>
+            <div class="full"><label for="notes">Additional notes</label><textarea id="notes" name="notes" rows="2"></textarea></div>
+        </div>
+        <button class="btn form-submit" type="submit">Save health record</button>
+    </form>
+</section>
+{% endif %}
+<section class="table-box">
+    <div class="section-row"><div><h2>Health history</h2><p>Newest records first</p></div></div>
+    <form class="search-bar" method="get" action="{{ url_for('health_records_page') }}"><label class="sr-only" for="health-search">Search health records</label><input id="health-search" type="search" name="q" value="{{ search_term }}" placeholder="Search animal, symptoms, diagnosis"><button class="btn" type="submit">Search</button></form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Date / animal</th><th>Symptoms</th><th>Diagnosis</th><th>Treatment / medicines</th><th>Doctor / notes</th>{% if current_user.role == 'doctor' %}<th>Actions</th>{% endif %}</tr></thead>
+        <tbody>{% for record in records %}
+            <tr>
+                <td>{{ record.record_date }}<br><strong>{{ record.tag }}</strong> · {{ record.animal_name }}</td>
+                <td>{{ record.symptoms }}</td><td>{{ record.diagnosis }}</td>
+                <td>{{ record.treatment }}{% if record.medicines %}<br><small>Medicines: {{ record.medicines }}</small>{% endif %}</td>
+                <td>{{ record.doctor_name }}{% if record.notes %}<br><small>{{ record.notes }}</small>{% endif %}</td>
+                {% if current_user.role == 'doctor' %}<td class="action-cell"><details class="edit-details"><summary>Edit</summary>
+                    <form method="post" action="{{ url_for('update_health_record', record_pk=record.id) }}" class="stacked-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label>Animal<select name="animal_id" required>{% for animal in animals %}<option value="{{ animal.id }}" {{ 'selected' if animal.id == record.animal_id else '' }}>{{ animal.animal_id }} · {{ animal.name }}</option>{% endfor %}</select></label>
+                        <label>Date<input type="date" name="record_date" value="{{ record.record_date }}" required></label>
+                        <label>Symptoms<textarea name="symptoms" required>{{ record.symptoms }}</textarea></label>
+                        <label>Diagnosis<textarea name="diagnosis" required>{{ record.diagnosis }}</textarea></label>
+                        <label>Treatment<textarea name="treatment" required>{{ record.treatment }}</textarea></label>
+                        <label>Medicines<textarea name="medicines">{{ record.medicines }}</textarea></label>
+                        <label>Notes<textarea name="notes">{{ record.notes }}</textarea></label>
+                        <button class="btn btn-small" type="submit">Save changes</button>
+                    </form>
+                </details><form method="post" action="{{ url_for('delete_health_record', record_pk=record.id) }}" data-confirm="Delete this health record?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-small btn-danger" type="submit">Delete</button></form></td>{% endif %}
+            </tr>
+        {% else %}<tr><td colspan="6" class="empty-state">No health records found.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}

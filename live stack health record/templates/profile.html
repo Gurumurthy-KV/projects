@@ -1,0 +1,43 @@
+{% extends "includes/layout.html" %}
+{% block title %}Profile - Livestock Health Tracker{% endblock %}
+{% block content %}
+{% set profile_dashboard_url = url_for('admin_dashboard' if current_user.role == 'admin' else 'owner_dashboard' if current_user.role == 'owner' else 'doctor_dashboard') %}
+<header class="page-heading dashboard-heading">
+    <div><p class="eyebrow">Account</p><h2>Your profile</h2><p>Account details currently associated with your sign-in.</p></div>
+    <a class="btn btn-outline" href="{{ profile_dashboard_url }}">Back to dashboard</a>
+</header>
+<section class="panel profile-card">
+    <span class="profile-avatar-large">{{ current_user.name[:1]|upper }}</span>
+    <div class="profile-details">
+        <p class="eyebrow">{{ current_user.role|title }} account</p>
+        <h2>{{ current_user.name }}</h2>
+        <dl>
+            <div><dt>Email address</dt><dd>{{ current_user.email }}</dd></div>
+            <div><dt>Phone number</dt><dd>{{ current_user.phone or 'Not provided' }}</dd></div>
+        </dl>
+        <p class="panel-footnote">For account changes, please contact your system administrator.</p>
+    </div>
+</section>
+<section class="panel contact-admin-panel">
+    <div class="section-row">
+        <div>
+            <p class="eyebrow">Account support</p>
+            <h2>Contact Administrator</h2>
+            <p>Have questions or facing an issue? Send a message directly to the administrator.</p>
+        </div>
+    </div>
+    <form method="post" action="{{ url_for('contact_administrator') }}" class="contact-admin-form" data-contact-form data-loading data-loading-text="Sending message...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="contact-identity">
+            <div><span>From</span><strong>{{ current_user.name }}</strong></div>
+            <div><span>Account</span><strong>{{ current_user.role|title }}</strong></div>
+            <div><span>Email</span><strong>{{ current_user.email }}</strong></div>
+        </div>
+        <label for="contact-subject">Subject</label>
+        <input id="contact-subject" name="subject" maxlength="150" required placeholder="How can we help?">
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="6" maxlength="4000" required placeholder="Describe your issue or question"></textarea>
+        <div class="form-actions"><button class="btn" type="submit">Submit Message</button></div>
+    </form>
+</section>
+{% endblock %}

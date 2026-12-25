@@ -1,0 +1,105 @@
+{% extends "includes/layout.html" %}
+{% block title %}Doctor Dashboard - Livestock Health Tracker{% endblock %}
+{% block content %}
+<header class="page-heading dashboard-heading">
+    <div><p class="eyebrow">Veterinary workspace</p><h2>Welcome, Dr. {{ current_user.name }}</h2><p>Your assigned animals, upcoming care, and recent clinical activity.</p></div>
+    <a class="btn" href="{{ url_for('health_records_page') }}">＋ Add health record</a>
+</header>
+
+<section class="grid stats-grid dashboard-stats" aria-label="Assigned animal statistics">
+    <article class="stat-card stat-green"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20v-7l-3-3 2-5 4 4h4l4-4 2 5-3 3v7M9 20v-4h6v4M9 13h6"/></svg></span><p>Assigned animals</p><h3>{{ stats.animals }}</h3><span class="stat-note">In your care</span></article>
+    <article class="stat-card stat-teal"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span><p>Healthy animals</p><h3>{{ stats.healthy }}</h3><span class="stat-note">Marked healthy</span></article>
+    <article class="stat-card stat-red"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17v.01"/><circle cx="12" cy="12" r="9"/></svg></span><p>Sick animals</p><h3>{{ stats.sick }}</h3><span class="stat-note">Care follow-up</span></article>
+    <article class="stat-card stat-blue"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><p>Health records</p><h3>{{ stats.health_records }}</h3><span class="stat-note">Assigned animals</span></article>
+    <article class="stat-card stat-amber"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><p>Upcoming vaccinations</p><h3>{{ stats.upcoming }}</h3><span class="stat-note">Due within 30 days</span></article>
+    <article class="stat-card stat-red"><span class="stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 17v.01"/><circle cx="12" cy="12" r="9"/></svg></span><p>Overdue vaccinations</p><h3>{{ stats.overdue }}</h3><span class="stat-note">Needs follow-up</span></article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel health-panel">
+        <div class="section-row"><div><p class="eyebrow">Patient wellbeing</p><h2>Animal health status</h2></div><a href="{{ url_for('animals_page') }}">Assigned animals →</a></div>
+        {% set healthy_percent = (stats.healthy * 100 / stats.animals)|round|int if stats.animals else 0 %}
+        {% set sick_percent = (stats.sick * 100 / stats.animals)|round|int if stats.animals else 0 %}
+        <div class="health-chart" role="img" aria-label="{{ stats.healthy }} healthy and {{ stats.sick }} sick animals">
+            <div class="health-chart-row"><span>Healthy</span><progress class="health-meter good" max="100" value="{{ healthy_percent }}">{{ healthy_percent }}%</progress><strong>{{ stats.healthy }}</strong></div>
+            <div class="health-chart-row"><span>Sick</span><progress class="health-meter sick" max="100" value="{{ sick_percent }}">{{ sick_percent }}%</progress><strong>{{ stats.sick }}</strong></div>
+        </div>
+        <div class="health-legend"><span><i class="legend-dot good"></i>Healthy <strong>{{ stats.healthy }}</strong></span><span><i class="legend-dot sick"></i>Sick <strong>{{ stats.sick }}</strong></span></div>
+        <p class="panel-footnote">{{ healthy_percent }}% of your assigned animals are currently marked healthy.</p>
+    </article>
+    <article class="panel quick-panel">
+        <div class="section-row"><div><p class="eyebrow">Shortcuts</p><h2>Quick actions</h2></div></div>
+        <a class="action-link" href="{{ url_for('animals_page') }}"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 20v-7l-3-3 2-5 4 4h4l4-4 2 5-3 3v7"/></svg></span><span><strong>Review assigned animals</strong><small>Open patient details</small></span><b>→</b></a>
+        <a class="action-link" href="{{ url_for('health_records_page') }}"><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10V5l7-2 7 2v6c0 5.6-7 10-7 10zM9 11h6M12 8v6"/></svg></span><span><strong>Document a consultation</strong><small>Add or update a health record</small></span><b>→</b></a>
+        <a class="action-link" href="{{ url_for('vaccinations_page') }}"><span aria-hidden="true">⌁</span><span><strong>Manage vaccinations</strong><small>Record doses and follow-ups</small></span><b>→</b></a>
+    </article>
+</section>
+
+{% if requests %}
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">New care requests</p><h2>Owner requests</h2><p>Accept a request to receive access to that animal.</p></div></div>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Owner</th><th>Requested</th><th>Decision</th></tr></thead>
+        <tbody>{% for item in requests %}
+        <tr><td><strong>{{ item.tag }}</strong> · {{ item.animal_name }}</td><td>{{ item.owner_name }}</td><td>{{ item.created_at }}</td>
+            <td class="action-cell">
+                <form method="post" action="{{ url_for('doctor_request_decision', request_pk=item.id, decision='accept') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-small" type="submit">Accept &amp; assign</button></form>
+                <form method="post" action="{{ url_for('doctor_request_decision', request_pk=item.id, decision='decline') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-small btn-danger" type="submit">Decline</button></form>
+            </td></tr>
+        {% endfor %}</tbody>
+    </table></div>
+</section>
+{% endif %}
+
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">Your patients</p><h2>Assigned animals</h2><p>Only animals assigned to your account are shown.</p></div><a href="{{ url_for('animals_page') }}">Full animal register →</a></div>
+    <form class="search-bar" method="get" action="{{ url_for('doctor_dashboard') }}">
+        <label class="sr-only" for="animal-search">Search assigned animals</label><input id="animal-search" type="search" name="q" value="{{ search_term }}" placeholder="Search ID, name, breed, type, or owner">
+        <button class="btn" type="submit">Search</button>
+    </form>
+    <div class="table-scroll"><table>
+        <thead><tr><th>Animal</th><th>Owner</th><th>Type / breed</th><th>Status</th><th>Update status</th></tr></thead>
+        <tbody>
+        {% for animal in animals %}
+        <tr>
+            <td><strong>{{ animal.animal_id }}</strong><br>{{ animal.name }}</td>
+            <td>{{ animal.owner_name }}<br><small>{{ animal.owner_email }}</small></td>
+            <td>{{ animal.animal_type }}{% if animal.breed %} / {{ animal.breed }}{% endif %}</td>
+            <td><span class="badge {{ 'badge-danger' if animal.health_status == 'Sick' else '' }}">{{ animal.health_status }}</span></td>
+            <td><form method="post" action="{{ url_for('update_animal_status', animal_pk=animal.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="health_status" aria-label="Health status for {{ animal.animal_id }}"><option {{ 'selected' if animal.health_status == 'Healthy' else '' }}>Healthy</option><option {{ 'selected' if animal.health_status == 'Sick' else '' }}>Sick</option></select>
+                <button class="btn btn-small" type="submit">Save</button>
+            </form></td>
+        </tr>
+        {% else %}<tr><td colspan="5" class="empty-state">No assigned animals match this search.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel">
+        <div class="section-row"><div><p class="eyebrow">Care calendar</p><h2>Upcoming vaccinations</h2><p>Due within the next 30 days</p></div><a href="{{ url_for('vaccinations_page') }}">Vaccination register →</a></div>
+        <div class="activity-list">
+            {% for item in reminders.upcoming %}
+            <div class="activity-item"><span class="activity-icon activity-icon-amber" aria-hidden="true">⌁</span><div><strong>{{ item.vaccine_name }}</strong><p>{{ item.tag }} · {{ item.animal_name }}</p></div><time>{{ item.next_date }}</time></div>
+            {% else %}<p class="empty-state">No vaccinations are due in the next 30 days.</p>{% endfor %}
+        </div>
+    </article>
+    <article class="panel">
+        <div class="section-row"><div><p class="eyebrow">Clinical activity</p><h2>Recent health records</h2></div><a href="{{ url_for('health_records_page') }}">All records →</a></div>
+        <div class="activity-list">
+            {% for record in recent_records %}
+            <div class="activity-item"><span class="activity-icon activity-icon-blue" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10V5l7-2 7 2v6c0 5.6-7 10-7 10zM9 11h6M12 8v6"/></svg></span><div><strong>{{ record.animal_name }} <small>· {{ record.tag }}</small></strong><p>{{ record.diagnosis }}</p></div><time>{{ record.record_date }}</time></div>
+            {% else %}<p class="empty-state">No health records have been added for your assigned animals yet.</p>{% endfor %}
+        </div>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="section-row"><div><p class="eyebrow">Needs attention</p><h2>Overdue vaccinations</h2><p>Follow up on missed vaccination dates.</p></div></div>
+    <div class="table-scroll"><table><thead><tr><th>Animal</th><th>Vaccine</th><th>Was due</th></tr></thead>
+        <tbody>{% for item in reminders.overdue %}<tr><td>{{ item.tag }} · {{ item.animal_name }}</td><td>{{ item.vaccine_name }}</td><td><span class="badge badge-danger">{{ item.next_date }}</span></td></tr>{% else %}<tr><td colspan="3" class="empty-state">No vaccinations are overdue.</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+{% endblock %}
